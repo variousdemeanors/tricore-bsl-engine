@@ -15,16 +15,28 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOOLCHAIN_DIR="$REPO/toolchain"
-CACHE_DIR="$TOOLCHAIN_DIR/download"
 
 # --- pinned TriCore toolchain (verified: builds the loader byte-reproducibly) ---
 TC_VERSION="13.4.1"
 TC_ASSET="tricore-gcc-${TC_VERSION}-linux.tar.gz"
-TC_URL="https://github.com/NoMore201/tricore-gcc-toolchain/releases/download/${TC_VERSION}/${TC_ASSET}"
 TC_SHA256="22dbe2fc5195a24736b0b091a2f53f609ad0f6a35b45bfa8db8c2176c28f9a70"
 TC_PREFIX="tricore-elf-"
 TC_MCPU="-mcpu=tc1767"
-TC_BIN="$TOOLCHAIN_DIR/bin/${TC_PREFIX}gcc"
+select_toolchain() {
+  local libc
+  libc="$(getconf GNU_LIBC_VERSION 2>/dev/null || true)"
+  if [[ "$libc" =~ ^glibc\ ([0-9]+)\.([0-9]+)$ ]] &&
+     (( BASH_REMATCH[1] == 2 && BASH_REMATCH[2] < 38 )); then
+    # GCC 13.4.1 requires GLIBC_2.38. Keep its files separate on shared/upgraded checkouts.
+    TC_VERSION="11.3.1-20250101"
+    TC_ASSET="tricore-gcc-${TC_VERSION}-linux.zip"
+    TC_SHA256="5a91176baeaa5f73988b9b70c4d77ac4f0b24bc109a5dc34712c35a3350fb59c"
+    TOOLCHAIN_DIR="$TOOLCHAIN_DIR/$TC_VERSION"
+  fi
+  TC_URL="https://github.com/NoMore201/tricore-gcc-toolchain/releases/download/$TC_VERSION/$TC_ASSET"
+  TC_BIN="$TOOLCHAIN_DIR/bin/${TC_PREFIX}gcc"
+  CACHE_DIR="$TOOLCHAIN_DIR/download"
+}
 
 # Optional offline/cached install: point at an already-downloaded tarball.
 TC_TOOLCHAIN_TARBALL="${TC_TOOLCHAIN_TARBALL:-}"
@@ -68,7 +80,11 @@ install_deps() {
   case "$distro" in unknown*) warn "unrecognized distro; will try to proceed, install deps manually if needed";; esac
 
   # What we need at runtime (command -> human name). pyserial checked separately.
-  local missing=()
+  local missing=() archive_packages=()
+  if [[ "$TC_ASSET" == *.zip ]] && ! have unzip; then
+    missing+=(unzip)
+    archive_packages+=(unzip)
+  fi
   have gcc  || missing+=(gcc)
   have make || missing+=(make)
   have python3 || missing+=(python3)
@@ -85,9 +101,9 @@ install_deps() {
 
   say "Installing build/runtime dependencies via package manager"
   case "$distro" in
-    debian) pkg_install debian build-essential make can-utils iproute2 python3 python3-serial curl tar ;;
-    fedora) pkg_install fedora gcc gcc-c++ make can-utils iproute python3 python3-pyserial curl tar ;;
-    arch)   pkg_install arch   base-devel can-utils iproute2 python python-pyserial curl tar ;;
+    debian) pkg_install debian build-essential make can-utils iproute2 python3 python3-serial curl tar "${archive_packages[@]}" ;;
+    fedora) pkg_install fedora gcc gcc-c++ make can-utils iproute python3 python3-pyserial curl tar "${archive_packages[@]}" ;;
+    arch)   pkg_install arch   base-devel can-utils iproute2 python python-pyserial curl tar "${archive_packages[@]}" ;;
     *) die "install these manually, then re-run: a C toolchain (gcc/make), can-utils, python3 + pyserial, curl, tar" ;;
   esac
   python3 -c 'import serial' 2>/dev/null || warn "pyserial still missing; ASC transport will be unavailable until 'pip install pyserial'"
@@ -95,9 +111,15 @@ install_deps() {
 }
 
 # ---------- TriCore toolchain ----------
+report_toolchain() {
+  local version
+  version="$("$TC_BIN" --version)" || die "cannot run $TC_BIN on this host"
+  ok "toolchain ready (${version%%$'\n'*})"
+}
+
 fetch_toolchain() {
   if [ -x "$TC_BIN" ]; then
-    ok "TriCore toolchain already present ($("$TC_BIN" --version 2>/dev/null | head -1))"
+    report_toolchain
     return
   fi
   mkdir -p "$CACHE_DIR"
@@ -109,7 +131,7 @@ fetch_toolchain() {
   elif [ -f "$tarball" ]; then
     ok "cached toolchain tarball found ($TC_ASSET)"
   else
-    say "Downloading TriCore GCC $TC_VERSION (~420 MB) into toolchain/download/"
+    say "Downloading TriCore GCC $TC_VERSION into $CACHE_DIR"
     if have curl; then
       curl -fL --retry 3 -o "$tarball.part" "$TC_URL" || die "toolchain download failed"
     else
@@ -123,10 +145,13 @@ fetch_toolchain() {
     || die "toolchain checksum MISMATCH -- refusing to use $tarball (delete it and retry)"
   ok "checksum verified"
 
-  say "Extracting toolchain into toolchain/"
-  tar -xzf "$tarball" -C "$TOOLCHAIN_DIR"
+  say "Extracting toolchain into $TOOLCHAIN_DIR"
+  case "$TC_ASSET" in
+    *.zip) unzip -qo "$tarball" -d "$TOOLCHAIN_DIR" ;;
+    *) tar -xzf "$tarball" -C "$TOOLCHAIN_DIR" ;;
+  esac
   [ -x "$TC_BIN" ] || die "toolchain extracted but $TC_BIN missing"
-  ok "toolchain ready ($("$TC_BIN" --version 2>/dev/null | head -1))"
+  report_toolchain
 
   # Free the big tarball unless it was an externally supplied one.
   if [ -z "$TC_TOOLCHAIN_TARBALL" ] && [ -f "$CACHE_DIR/$TC_ASSET" ]; then
@@ -273,8 +298,8 @@ EOF
 main() {
   local cmd="${1:---help}"
   case "$cmd" in
-    --setup|setup) shift || true; do_setup ;;
-    build)         shift || true; build_loader ;;
+    --setup|setup) shift || true; select_toolchain; do_setup ;;
+    build)         shift || true; select_toolchain; build_loader ;;
     -h|--help|help|"") usage ;;
     *)             run_cli "$@" ;;
   esac

@@ -3,6 +3,12 @@
 Prebuilt, working TriCore GCC toolchain found: https://nomore201.github.io/tricore-gcc-toolchain/
 (releases: https://github.com/NoMore201/tricore-gcc-toolchain/releases, v13.4.1 used here).
 
+On older glibc 2.x hosts (before 2.38, including Debian 12), setup selects the
+checksum-pinned upstream 11.3.1-20250101 Linux build under
+`toolchain/11.3.1-20250101/`. The 13.4.1 executable requires glibc 2.38.
+The 11.3.1 build produces different loader binaries. Both fit the SPRAM window,
+and hardware validation of these binaries is pending.
+
 Build command that works (binary prefix is `tricore-elf-`, not `tricore-`; CPU flag is
 `-mcpu=tc1767`, a name this toolchain recognizes exactly):
 
