@@ -6,7 +6,7 @@ A portable, platform-agnostic **reference engine** for reading, backing up, and
 
 This repo is a **framework / starting point**: a self-contained reference you can port to any
 host platform (PC, Raspberry Pi, ESP32, STM32, …) and customize for any TC1767-based ECU. It
-assumes **zero prior knowledge** of the authors' other work.
+assumes **zero prior knowledge** of the author's other work.
 
 ## Quick start (Linux)
 
@@ -63,8 +63,6 @@ PFLASH is protection-gated per chip — unlock first with that chip's own key wo
 | Path | What it is |
 |---|---|
 | `tricore-bsl-engine` | **Single entry point.** `--setup` (deps + toolchain + build + checks), `build`, `--help`, and the host commands below. |
-| Path | What it is |
-|---|---|
 | `docs/IMPLEMENTATION_GUIDE.md` | **Start here.** The complete engine reference: BSL entry protocol, loader command protocol, memory map, password model, loader internals, and a step-by-step porting guide. |
 | `docs/HARDWARE.md` | Hardware requirements & wiring: CAN transceiver, boot straps, power, grounding, bit timing. |
 | `docs/REFERENCES.md` | Pointers to the authoritative Infineon documents (AP32132, TC1767 User Manual/datasheet). Not redistributed here — get them from Infineon. |
@@ -86,7 +84,7 @@ unprotected; check the chip's own FSR. When PFLASH is protected, read/write need
 unlock key (host-supplied here, see below).
 
 ## Status / provenance
-Built from our own bench effort on Kefico MED17.9.8 / MEDG17.9.8 (TC1767). On real silicon: BSL
+Built from my own bench effort on Kefico MED17.9.8 / MEDG17.9.8 (TC1767). On real silicon: BSL
 entry, loader upload, and ROM-jump-to-loader are proven; the loader's I/O is aligned to Infineon's
 official AP32132 CANLoader (correct MultiCAN base `0xF0005000`, clock-reset, WDT, MOFCR). All
 register constants in this revision are confirmed on real TC1767 silicon (no `TODO(bench)` markers
@@ -118,22 +116,26 @@ ground and should be re-verified before you trust it. Use only on hardware you o
 authorized to service, keep a verified full backup first, and expect no warranty of any kind.
 
 ## Contributing / porting reports
+**Have a spare Kefico MED17.9.8 or MEDG17.9.8?** You can back up its EEPROM (DFLASH) without a
+PFLASH key. For a read-only bench test, read the same bank twice and compare the files. If setup
+stopped you, or you came looking for a different feature, that feedback helps too.
+
 This is a reference engine, bench-confirmed on two TC1767 ECUs (Kefico MED17.9.8 and MEDG17.9.8 —
 see "Status / provenance" above for which transport ran on which). **If you run this on a TC1767
 ECU** — same family or different — please [open an issue](../../issues) or a
 [discussion](../../discussions) with:
 
 - the ECU / chip you tried it on,
-- which transport (CAN or ASC), and
-- what worked, and what you had to change.
+- the CAN or serial adapter, and which transport (CAN or ASC),
+- what worked, what you had to change, and (for a read test) whether the two reads matched.
 
 Independent confirmations on other TC1767-family parts are the fastest way to turn "proven on
-one bench" into "proven broadly." No vehicle-specific secrets, keys, or captures in reports,
+one bench" into "proven broadly." No dumps, vehicle-specific secrets, keys, or captures in reports,
 please — see `NOTICE` for the scope boundary.
 
 ## License & credits
 Original work, released under the **MIT License** (see `LICENSE` and `NOTICE`). This is an
-independent TC1767 implementation built from our own reverse engineering and the Infineon TC1767
+independent TC1767 implementation built from my own reverse engineering and the Infineon TC1767
 documentation; it contains **no third-party source code**.
 
 - **Prior art / independent confirmation:** `bri3d/TC1791_CAN_BSL` (the related TC1791 / AUDO-MAX

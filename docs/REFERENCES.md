@@ -2,7 +2,7 @@
 
 The authoritative sources behind this engine. They are **referenced, not redistributed** —
 obtain them from the publisher under their terms. The technical facts (addresses, protocol,
-sequences) are documented in our own words in `IMPLEMENTATION_GUIDE.md`.
+sequences) are documented in my own words in `IMPLEMENTATION_GUIDE.md`.
 
 ## Infineon (primary)
 - **AP32132 — "TriCore AUDO-F Flash Download Using Bootstrap Loader"** (application note + example

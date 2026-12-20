@@ -37,7 +37,7 @@ diligence (these are third-party, unaffiliated with this repo, and unverified by
 - **GDB for TriCore**: `github.com/volumit/gdb-tricore`.
 - **TriCore QEMU fork**: `github.com/volumit/qemu` — potentially useful for testing the loader's
   portable logic (everything outside `tc1767_regs.h` / the transport layer) without real silicon;
-  we haven't tried this ourselves.
+  I haven't tried this myself.
 - **Newer toolchain with modern C++ support**: `github.com/EEESlab/tricore-gcc-toolchain-11.3.0`,
   with a matching VS Code setup at `github.com/jbx81-1337/vscode-tricore-skeleton`.
 - Cheap real hardware to bench against (different TriCore family, AURIX not AUDO, but same

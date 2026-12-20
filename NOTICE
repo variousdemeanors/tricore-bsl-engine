@@ -7,7 +7,7 @@ ORIGINAL WORK
 -------------
 This is an independent implementation of the Infineon TriCore TC1767 (AUDO-F)
 native CAN bootstrap-loader flash engine. The target-side loader is original
-code, written from our own reverse engineering and the Infineon TC1767
+code, written from my own reverse engineering and the Infineon TC1767
 documentation. No third-party source code is included or copied.
 
 SCOPE BOUNDARY
